@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: click-battle-backend
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend install && npm --prefix backend run build
+    startCommand: npm --prefix backend run start
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: click-battle-frontend
+    runtime: static
+    buildCommand: npm --prefix frontend install && npm --prefix frontend run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_BACKEND_URL
+        sync: false
