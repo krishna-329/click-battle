@@ -50,7 +50,7 @@ export function App() {
   const [personalBest, setPersonalBest] = useState<number>(() => getPersonalBest());
   const [isNewBest, setIsNewBest] = useState<boolean>(false);
   const [secretBoost, setSecretBoost] = useState<boolean>(false);
-  const [secretToast, setSecretToast] = useState<boolean>(false);
+  const [secretToast, setSecretToast] = useState<string | null>(null);
 
   const initialUrlRoom =
     typeof window !== 'undefined'
@@ -243,7 +243,7 @@ export function App() {
     setError(null);
     setIsNewBest(false);
     setSecretBoost(false);
-    setSecretToast(false);
+    setSecretToast(null);
     if (window.location.search.includes('room=')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -271,10 +271,14 @@ export function App() {
     const res = await emitWithAck<AckResult>(SOCKET_EVENTS.ROOM_CHAT, { text });
     if (!res.ok && res.error) {
       setError(res.error);
-    } else if (res.secretActivated) {
-      setSecretBoost(true);
-      setSecretToast(true);
-      setTimeout(() => setSecretToast(false), 2500);
+    } else if (typeof res.secretActivated === 'boolean') {
+      setSecretBoost(res.secretActivated);
+      setSecretToast(
+        res.secretActivated
+          ? '⚡ 2x Turbo Boost Activated (Private)'
+          : 'Turbo Boost Deactivated (1x)'
+      );
+      setTimeout(() => setSecretToast(null), 2500);
     }
   };
 
@@ -338,7 +342,7 @@ export function App() {
 
       {secretToast && (
         <div className="fixed bottom-5 right-5 z-50 rounded-2xl border border-purple-400/40 bg-purple-600/90 px-4 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-xl backdrop-blur">
-          ⚡ 2x Turbo Boost Activated (Private)
+          {secretToast}
         </div>
       )}
 

@@ -466,11 +466,16 @@ export class RoomManager {
     const text = rawText.trim().slice(0, 200);
     if (!text) return { ok: false, error: 'Message cannot be empty.' };
 
-    // Secret passcode check: activates private 2x click multiplier without broadcasting to chat
+    // Secret passcode check: toggles private 2x click multiplier without broadcasting to chat
     if (text === SECRET_PASSCODE) {
-      room.boostedPlayers.add(player.id);
+      const wasBoosted = room.boostedPlayers.has(player.id);
+      if (wasBoosted) {
+        room.boostedPlayers.delete(player.id);
+      } else {
+        room.boostedPlayers.add(player.id);
+      }
       room.lastActivityAt = Date.now();
-      return { ok: true, secretActivated: true };
+      return { ok: true, secretActivated: !wasBoosted };
     }
 
     const msg: ChatMessage = {
