@@ -13,10 +13,11 @@ interface FloatingSpark {
 interface GameArenaProps {
   room: RoomState;
   playerId: string;
+  clickValue?: number;
   onButtonClick: () => void;
 }
 
-export function GameArena({ room, playerId, onButtonClick }: GameArenaProps) {
+export function GameArena({ room, playerId, clickValue = 1, onButtonClick }: GameArenaProps) {
   const [sparks, setSparks] = useState<FloatingSpark[]>([]);
   const [pressed, setPressed] = useState(false);
   const sparkIdRef = useRef(0);
@@ -176,7 +177,7 @@ export function GameArena({ room, playerId, onButtonClick }: GameArenaProps) {
                     style={{ left: spark.x - 14, top: spark.y - 18 }}
                     className="font-mono-num pointer-events-none absolute text-xl font-black text-cyan-200 drop-shadow-[0_0_8px_rgba(34,211,238,0.9)]"
                   >
-                    +1
+                    +{clickValue}
                   </motion.span>
                 ))}
               </AnimatePresence>

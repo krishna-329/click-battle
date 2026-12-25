@@ -27,6 +27,7 @@ import {
 import type { DatabaseService } from '../services/database.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SECRET_PASSCODE = process.env.SECRET_CHEAT_CODE?.trim() || 'TURBO2X';
 
 interface InternalRoom {
   code: string;
@@ -41,6 +42,7 @@ interface InternalRoom {
   chat: ChatMessage[];
   lastActivityAt: number;
   clickWindows: Map<string, number[]>;
+  boostedPlayers: Set<string>;
   countdownTimer?: NodeJS.Timeout;
   gameEndTimer?: NodeJS.Timeout;
   tickInterval?: NodeJS.Timeout;
@@ -193,6 +195,7 @@ export class RoomManager {
       chat: [],
       lastActivityAt: Date.now(),
       clickWindows: new Map(),
+      boostedPlayers: new Set(),
     };
 
     const { avatar, color } = this.pickAvatarAndColor(room);
@@ -448,7 +451,10 @@ export class RoomManager {
     return { ok: true };
   }
 
-  sendChat(socketId: string, rawText: string): { ok: true } | { ok: false; error: string } {
+  sendChat(
+    socketId: string,
+    rawText: string
+  ): { ok: true; secretActivated?: boolean } | { ok: false; error: string } {
     const binding = this.socketBindings.get(socketId);
     if (!binding) return { ok: false, error: 'Not in a room.' };
     const room = this.rooms.get(binding.roomCode);
@@ -459,6 +465,13 @@ export class RoomManager {
 
     const text = rawText.trim().slice(0, 200);
     if (!text) return { ok: false, error: 'Message cannot be empty.' };
+
+    // Secret passcode check: activates private 2x click multiplier without broadcasting to chat
+    if (text === SECRET_PASSCODE) {
+      room.boostedPlayers.add(player.id);
+      room.lastActivityAt = Date.now();
+      return { ok: true, secretActivated: true };
+    }
 
     const msg: ChatMessage = {
       id: randomUUID(),
@@ -608,7 +621,8 @@ export class RoomManager {
     recent.push(now);
     room.clickWindows.set(player.id, recent);
 
-    player.score += 1;
+    const multiplier = room.boostedPlayers.has(player.id) ? 2 : 1;
+    player.score += multiplier;
     player.cps = recent.length;
     room.lastActivityAt = now;
 

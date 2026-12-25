@@ -33,6 +33,7 @@ type AckResult = {
   error?: string;
   room?: RoomState;
   playerId?: string;
+  secretActivated?: boolean;
 };
 
 export function App() {
@@ -48,6 +49,8 @@ export function App() {
   });
   const [personalBest, setPersonalBest] = useState<number>(() => getPersonalBest());
   const [isNewBest, setIsNewBest] = useState<boolean>(false);
+  const [secretBoost, setSecretBoost] = useState<boolean>(false);
+  const [secretToast, setSecretToast] = useState<boolean>(false);
 
   const initialUrlRoom =
     typeof window !== 'undefined'
@@ -239,6 +242,8 @@ export function App() {
     setRoom(null);
     setError(null);
     setIsNewBest(false);
+    setSecretBoost(false);
+    setSecretToast(false);
     if (window.location.search.includes('room=')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -264,17 +269,24 @@ export function App() {
 
   const handleSendChat = async (text: string) => {
     const res = await emitWithAck<AckResult>(SOCKET_EVENTS.ROOM_CHAT, { text });
-    if (!res.ok && res.error) setError(res.error);
+    if (!res.ok && res.error) {
+      setError(res.error);
+    } else if (res.secretActivated) {
+      setSecretBoost(true);
+      setSecretToast(true);
+      setTimeout(() => setSecretToast(false), 2500);
+    }
   };
 
   const handleButtonClick = useCallback(() => {
+    const delta = secretBoost ? 2 : 1;
     // Optimistic local increment for instant feedback; reconciled by server ticks
     setRoom((prev) => {
       if (!prev || prev.status !== 'playing') return prev;
       return {
         ...prev,
         players: prev.players.map((p) =>
-          p.id === playerId ? { ...p, score: p.score + 1 } : p
+          p.id === playerId ? { ...p, score: p.score + delta } : p
         ),
       };
     });
@@ -295,7 +307,7 @@ export function App() {
         }
       }
     );
-  }, [playerId]);
+  }, [playerId, secretBoost]);
 
   const handlePlayAgain = async () => {
     setError(null);
@@ -321,6 +333,12 @@ export function App() {
       {!connected && (
         <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-xs font-bold text-amber-300">
           Connection interrupted — attempting to reconnect to the battle server...
+        </div>
+      )}
+
+      {secretToast && (
+        <div className="fixed bottom-5 right-5 z-50 rounded-2xl border border-purple-400/40 bg-purple-600/90 px-4 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-xl backdrop-blur">
+          ⚡ 2x Turbo Boost Activated (Private)
         </div>
       )}
 
@@ -366,6 +384,7 @@ export function App() {
           <GameArena
             room={room}
             playerId={playerId}
+            clickValue={secretBoost ? 2 : 1}
             onButtonClick={handleButtonClick}
           />
         ) : (
